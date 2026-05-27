@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import { fileURLToPath } from "url";
-import { dirname, join, resolve } from "path"; // Added resolve here
+import { dirname, join, resolve } from "path";
 import authRoutes from "./routes/auth.routes.js";
 import productRoutes from "./routes/product.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
@@ -25,12 +25,20 @@ dns.setServers(["1.1.1.1", "8.8.8.8"]);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Update CORS to dynamically allow your production frontend or fall back to local dev
-const allowedOrigin =
-  process.env.NODE_ENV === "production" ? false : "http://localhost:5173";
+// FIXED: Use a dynamic function callback to prevent the path-to-regexp parser evaluation error in production
 app.use(
   cors({
-    origin: allowedOrigin || true, // 'true' dynamically reflects the requesting origin in production
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        process.env.NODE_ENV === "production" ||
+        origin === "http://localhost:5173"
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     credentials: true,
   }),
 );
